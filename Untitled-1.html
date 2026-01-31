@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convolution: Traditional & Matrix</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;       /* Indigo 600 */
+            --primary-light: #818cf8; /* Indigo 400 */
+            --bg: #f3f4f6;            /* Gray 100 */
+            --card: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --code-bg: #1e293b;       /* Slate 800 */
+            --code-text: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem 1rem;
+            line-height: 1.5;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* HEADER */
+        header { text-align: center; margin-bottom: 2.5rem; }
+        h1 { font-size: 2.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem; letter-spacing: -0.03em; }
+        .subtitle { color: var(--text-sub); font-size: 1.1rem; }
+
+        /* INPUT SECTION */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 1.5rem;
+            align-items: end;
+        }
+
+        .field-group label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main); }
+        
+        input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: 0.2s;
+        }
+        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        button.btn-calc {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            border: none;
+            padding: 0.9rem 2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            height: 50px; /* Align with inputs */
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+        button.btn-calc:hover { background-color: #4338ca; }
+        button.btn-calc:active { transform: scale(0.97); }
+
+        /* METHOD TABS */
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            cursor: pointer;
+            position: relative;
+            top: 2px;
+            transition: color 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
+
+        /* RESULTS AREA */
+        #output-area { display: none; animation: fadeIn 0.4s ease-out; }
+        
+        .result-box {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .final-answer {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        /* TRADITIONAL STEPS */
+        .step-item {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+        }
+        .step-item:last-child { border-bottom: none; }
+        .step-index { color: var(--primary); font-weight: 700; margin-bottom: 0.5rem; }
+        .step-math { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: #374151; }
+        .hl-num { color: #d946ef; font-weight: bold; } /* Pink for numbers */
+
+        /* MATRIX STYLE */
+        .matrix-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: auto;
+            padding: 1rem 0;
+        }
+        
+        .matrix-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .matrix-label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        .matrix {
+            position: relative;
+            padding: 0 10px;
+            display: grid;
+            gap: 5px;
+            text-align: center;
+        }
+        
+        /* Brackets for Matrix */
+        .matrix::before, .matrix::after {
+            content: "";
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 8px;
+            border: 2px solid #333;
+        }
+        .matrix::before { left: 0; border-right: none; }
+        .matrix::after { right: 0; border-left: none; }
+
+        .m-row { display: flex; gap: 1rem; justify-content: center; }
+        .m-cell { min-width: 30px; padding: 5px; }
+        .op { font-size: 1.5rem; color: var(--text-sub); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 700px) {
+            .input-row { grid-template-columns: 1fr; }
+            .matrix-container { flex-direction: column; }
+            .op { transform: rotate(90deg); margin: 10px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Convolution Solver</h1>
+        <p class="subtitle">Choose between Summation or Matrix methods</p>
+    </header>
+
+    <div class="card">
+        <div class="input-row">
+            <div class="field-group">
+                <label>Input Signal x[n]</label>
+                <input type="text" id="sigX" placeholder="e.g. 1, 2">
+            </div>
+            <div class="field-group">
+                <label>Impulse Response h[n]</label>
+                <input type="text" id="sigH" placeholder="e.g. 3, 4, 5">
+            </div>
+            <button class="btn-calc" onclick="calculate()">Calculate</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('traditional')" id="tab-trad">Traditional Method</button>
+        <button class="tab-btn" onclick="switchTab('matrix')" id="tab-mat">Matrix Method</button>
+    </div>
+
+    <div id="output-area">
+        <div class="final-answer" id="finalResult">[ Result ]</div>
+
+        <div id="view-traditional" class="result-box">
+            <h3 style="margin-top:0;">Step-by-Step Summation</h3>
+            <div id="trad-steps"></div>
+        </div>
+
+        <div id="view-matrix" class="result-box" style="display:none;">
+            <h3 style="margin-top:0;">Toeplitz Matrix Calculation (y = Hx)</h3>
+            <p style="color:var(--text-sub); margin-bottom:2rem;">
+                Constructing a Toeplitz matrix from <em>h[n]</em> and multiplying by vector <em>x[n]</em>.
+            </p>
+            <div id="matrix-steps"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMethod = 'traditional';
+    
+    // Global Data
+    let X = [], H = [], Y = [];
+
+    function switchTab(method) {
+        currentMethod = method;
+        
+        // Update UI Tabs
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        if(method === 'traditional') document.getElementById('tab-trad').classList.add('active');
+        else document.getElementById('tab-mat').classList.add('active');
+
+        // Toggle Views
+        document.getElementById('view-traditional').style.display = method === 'traditional' ? 'block' : 'none';
+        document.getElementById('view-matrix').style.display = method === 'matrix' ? 'block' : 'none';
+    }
+
+    function calculate() {
+        // 1. Parse Inputs
+        const xStr = document.getElementById('sigX').value;
+        const hStr = document.getElementById('sigH').value;
+        const parse = s => s.split(',').map(v => parseFloat(v.trim())).filter(n => !isNaN(n));
+
+        X = parse(xStr);
+        H = parse(hStr);
+
+        if(X.length === 0 || H.length === 0) {
+            alert("Please enter valid comma-separated numbers.");
+            return;
+        }
+
+        // 2. Compute Convolution Logic
+        const M = X.length;
+        const N = H.length;
+        const L = M + N - 1;
+        Y = new Array(L).fill(0);
+
+        // Standard Algo
+        for(let n=0; n<L; n++) {
+            for(let k=0; k<M; k++) {
+                if((n-k) >= 0 && (n-k) < N) {
+                    Y[n] += X[k] * H[n-k];
+                }
+            }
+        }
+
+        // 3. Render Final Answer
+        document.getElementById('finalResult').textContent = `y = [ ${Y.join(', ')} ]`;
+        document.getElementById('output-area').style.display = 'block';
+
+        // 4. Render Both Views (so switching works instantly)
+        renderTraditional(M, N, L);
+        renderMatrix(M, N, L);
+    }
+
+    function renderTraditional(M, N, L) {
+        const container = document.getElementById('trad-steps');
+        container.innerHTML = '';
+
+        for(let n=0; n<L; n++) {
+            let terms = [];
+            let sum = 0;
+            
+            for(let k=0; k<M; k++) {
+                if((n-k) >= 0 && (n-k) < N) {
+                    const valX = X[k];
+                    const valH = H[n-k];
+                    const prod = valX * valH;
+                    sum += prod;
+                    terms.push(`(<span class="hl-num">${valX}</span>·<span class="hl-num">${valH}</span>)`);
+                }
+            }
+
+            const div = document.createElement('div');
+            div.className = 'step-item';
+            div.innerHTML = `
+                <div class="step-index">n = ${n}</div>
+                <div class="step-math">
+                    y[${n}] = ${terms.join(' + ')} = <strong>${sum}</strong>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+    }
+
+    function renderMatrix(M, N, L) {
+        const container = document.getElementById('matrix-steps');
+        
+        // 1. Build Toeplitz Matrix Columns
+        // H_matrix has L rows and M columns.
+        // Each column is a shifted version of h, padded with zeros.
+        
+        let matrixRowsHTML = '';
+        
+        // We iterate row by row to build HTML grid
+        for(let r=0; r<L; r++) {
+            let rowHTML = '<div class="m-row">';
+            for(let c=0; c<M; c++) {
+                // Value at (row r, col c) is h[r - c]
+                const index = r - c;
+                let val = 0;
+                if(index >= 0 && index < N) val = H[index];
+                rowHTML += `<div class="m-cell">${val}</div>`;
+            }
+            rowHTML += '</div>';
+            matrixRowsHTML += rowHTML;
+        }
+
+        // 2. Build Vector X HTML
+        let vectorXHTML = '';
+        for(let i=0; i<M; i++) {
+            vectorXHTML += `<div class="m-row"><div class="m-cell">${X[i]}</div></div>`;
+        }
+
+        // 3. Build Vector Y HTML
+        let vectorYHTML = '';
+        for(let i=0; i<L; i++) {
+            vectorYHTML += `<div class="m-row"><div class="m-cell" style="font-weight:bold; color:var(--primary);">${Y[i]}</div></div>`;
+        }
+
+        // 4. Assemble
+        container.innerHTML = `
+            <div class="matrix-container">
+                <div class="matrix-wrapper">
+                    <div class="matrix-label">Matrix H (${L}x${M})</div>
+                    <div class="matrix">
+                        ${matrixRowsHTML}
+                    </div>
+                </div>
+
+                <div class="op">×</div>
+
+                <div class="matrix-wrapper">
+                    <div class="matrix-label">Vector x</div>
+                    <div class="matrix">
+                        ${vectorXHTML}
+                    </div>
+                </div>
+
+                <div class="op">=</div>
+
+                <div class="matrix-wrapper">
+                    <div class="matrix-label">Output y</div>
+                    <div class="matrix">
+                        ${vectorYHTML}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+</script>
+
+</body>
+</html>
